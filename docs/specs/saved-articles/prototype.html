@@ -1,0 +1,547 @@
+<!--
+  prototype shell: the review chrome every prototype starts from.
+
+  Keep this comment in the prototype you grow from here: it is the contract,
+  and later turns work from that file rather than from this one.
+
+  Contract (extend product screens; keep the review shell):
+  - Product:  .sh-stage contains only end-user product UI. Keep review notes,
+               rationale, instructions, and approval controls in conversation.
+  - Screens:  <section data-screen="slug" data-title="Label"> inside .sh-stage.
+               The selector, arrow keys, and #hash routing build themselves.
+               Use one option per product destination or distinct surface,
+               named by its product role. Keep baselines, variants, comparison
+               labels, steps, indexes, and progress out of names and states.
+               Links may use href="#slug".
+  - States:   "Default" is automatic. A screen declares only representative
+               presets in data-states="Empty,Error". Use natural, screen-specific
+               names. Reserve presets for important multi-step results, forced
+               data or errors, or materially different structure; keep one-click
+               and transient states as interactions. Use data-when="Empty" on
+               preset-only elements. Call prototypeShell.setState("Name") on
+               entry and setState("Default") on exit, including when repeated
+               actions cross a preset condition.
+  - Viewport: "vp (m)" cycles full / 390 / 768. The 390 preset is a
+               fixed-height, internally scrolling phone frame. Start a
+               mobile-first prototype by adding class="sh-vp-390" to <body>
+               (or a bootstrap classList.add before the chrome script runs).
+  - Pinning:  keep in-frame bars (tab bars, CTAs) inside the phone with
+               position: sticky; position: fixed pins to the browser window.
+  - Tokens:   replace the project-tokens block with project tokens copied
+               verbatim. Map differing names to --background, --foreground, and
+               --font afterwards; replace network fonts with a system stack and
+               note that substitution. Without a design system, keep this
+               palette as the finished style. When the project ships dark
+               tokens, copy them under .sh-theme-dark, which the shell sets
+               on both the root element and body, so :root.sh-theme-dark and
+               body.sh-theme-dark work too. A .dark class or a
+               prefers-color-scheme media query copied verbatim would follow
+               the reviewer's system instead of the toggle.
+  - Theme:    the light / dark switch (t) changes the product surface only.
+               It appears only when a .sh-theme-dark rule declares dark tokens,
+               so a prototype without them carries no theme control. Prototypes
+               always load light; the review bar keeps its own dark styling in
+               both themes so it still reads as chrome.
+  - Placeholders: .wf-pic stands in for pictures the prototype has no real
+               files for. Use real text everywhere text belongs.
+
+  - Chrome:   Keep exactly the screen selector, selected-screen state selector,
+               viewport cycle, and theme toggle.
+
+  Self-contained by design: no build, no framework, no network.
+-->
+<meta charset="utf-8">
+<title>Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ── project tokens: the project's own, or this minimal set as-is ── */
+  /* copied from app/globals.css; Inter (next/font) replaced by a system stack */
+  :root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --radius: 0.625rem;
+    --font: Inter, "Pretendard", system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .sh-theme-dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+  }
+
+  /* ── product styles ── */
+  .sh-stage { font-size: 15px; line-height: 1.5 }
+  .app { max-width: 768px; margin: 0 auto }
+  .hdr { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; color: inherit; text-decoration: none }
+  .brand i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--primary); color: var(--primary-foreground); font: 600 12px var(--mono); font-style: normal }
+  .nav { display: flex; gap: 4px; align-items: center }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: calc(var(--radius) * .8); border: 1px solid transparent; background: none; color: inherit; font: 500 14px var(--font); cursor: pointer; text-decoration: none; white-space: nowrap }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 13px }
+  .btn.lg { height: 40px; padding: 0 16px }
+  .btn.ghost:hover { background: var(--accent) }
+  .btn.ghost.on { background: var(--accent) }
+  .btn.outline { border-color: var(--border); background: var(--background) }
+  .btn.outline:hover { background: var(--accent) }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground) }
+  .btn.icon { width: 32px; padding: 0; justify-content: center }
+  .btn svg { width: 15px; height: 15px; flex: none }
+  .btn.saved { background: var(--secondary); border-color: var(--border) }
+  .btn.saved svg { fill: currentColor }
+  .main { padding: 28px 16px 48px }
+  h1 { font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; margin: 0 }
+  .lead { color: var(--muted-foreground); margin: 6px 0 0 }
+  .row { display: flex; gap: 8px; margin-top: 20px }
+  .input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: calc(var(--radius) * .8); border: 1px solid var(--input); background: transparent; color: inherit; font: 14px var(--font) }
+  .card { margin-top: 28px; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); background: var(--card); overflow: clip }
+  .card-h { padding: 20px 24px 16px; border-bottom: 1px solid var(--border) }
+  .card-h .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start }
+  .site { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-foreground); margin-bottom: 6px }
+  .fav { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; background: var(--muted); font: 10px var(--mono); flex: none }
+  .card-h h2 { font-size: 20px; line-height: 1.35; font-weight: 600; margin: 0 0 6px }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--muted-foreground) }
+  .meta a { color: inherit; text-underline-offset: 3px }
+  .acts { display: flex; gap: 6px; flex: none }
+  .body { padding: 20px 24px 28px; line-height: 1.75 }
+  .body p { margin: 12px 0 } .body p:first-child { margin-top: 0 }
+  .body h3 { margin: 20px 0 8px; font-size: 17px }
+  .body blockquote { margin: 12px 0; border-left: 3px solid var(--border); padding-left: 14px; color: var(--muted-foreground) }
+  .bar { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 10px 24px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(4px) }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none }
+  .chip { height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--background); color: inherit; font: 13px var(--font); white-space: nowrap; cursor: pointer }
+  .chip.on { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary) }
+  .bar .go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+  .bar .hint { margin-left: auto; font-size: 12px; color: var(--muted-foreground) }
+  .crumb { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted-foreground); text-decoration: none; margin-bottom: 14px }
+  .crumb:hover { color: var(--foreground) }
+  .count { color: var(--muted-foreground); font-weight: 400; font-size: 15px; margin-left: 6px }
+  .list { margin-top: 20px; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); background: var(--card) }
+  .item { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px 14px 18px; border-top: 1px solid var(--border) }
+  .item:first-child { border-top: 0 }
+  .item:hover { background: color-mix(in srgb, var(--muted) 60%, transparent) }
+  .item a.t { flex: 1; min-width: 0; color: inherit; text-decoration: none }
+  .item a.t::after { content: ""; position: absolute; inset: 0 }
+  .item .title { font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+  .item .sub { margin-top: 4px; font-size: 13px; color: var(--muted-foreground); display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+  .item .del { position: relative; z-index: 1; color: var(--muted-foreground) }
+  .item .del:hover { color: var(--destructive); background: var(--accent) }
+  .empty { margin-top: 28px; padding: 48px 24px; border: 1px dashed var(--border); border-radius: calc(var(--radius) * 1.4); text-align: center }
+  .empty .ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--muted); margin-bottom: 12px }
+  .empty .ic svg { width: 20px; height: 20px }
+  .empty b { display: block; font-size: 16px }
+  .empty p { margin: 6px auto 16px; color: var(--muted-foreground); max-width: 360px; font-size: 14px }
+  .alert { margin-top: 28px; padding: 14px 16px; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; background: var(--card) }
+  .alert.err { color: var(--destructive) }
+  .alert svg { width: 16px; height: 16px; margin-top: 3px }
+  .alert b { font-weight: 500 }
+  .alert .d { grid-column: 2; font-size: 14px; color: color-mix(in srgb, currentColor 80%, var(--muted-foreground)) }
+  .alert .d .btn { margin-top: 10px; color: var(--foreground) }
+  .sk { background: var(--muted); border-radius: 6px; height: 14px; margin: 8px 0; animation: p 1.4s infinite }
+  @keyframes p { 50% { opacity: .5 } }
+  .toasts { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 50; display: grid; gap: 8px; width: min(360px, calc(100vw - 32px)) }
+  .toast { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 4px 16px rgb(0 0 0 / .08); font-size: 14px }
+  .toast .tx { flex: 1 } .toast .tx small { display: block; color: var(--muted-foreground); font-size: 13px }
+  .sh-vp-390 .main { padding: 20px 4px 32px }
+  .sh-vp-390 h1 { font-size: 22px }
+  .sh-vp-390 .row { flex-wrap: wrap } .sh-vp-390 .row .btn { width: 100%; justify-content: center }
+  .sh-vp-390 .card-h, .sh-vp-390 .body, .sh-vp-390 .bar { padding-left: 16px; padding-right: 16px }
+  .sh-vp-390 .acts .lbl, .sh-vp-390 .bar .hint, .sh-vp-390 .nav .lbl { display: none }
+  .sh-vp-390 .bar .go .btn { flex: 1; justify-content: center }
+  .sh-vp-390 .hdr .brand span { display: none }
+
+  /* ── review chrome (sh-*): keep; extend product styles elsewhere ── */
+  * { box-sizing: border-box }
+  body {
+    margin: 0; padding: 0 0 40px;
+    background: var(--background, #f6f6f6); color: var(--foreground, #3a3a3a);
+    font-family: var(--font, system-ui, sans-serif);
+  }
+  .sh-bar {
+    position: sticky; top: 0; z-index: 999;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 8px 12px; background: #191a1c; color: #d7d7d7;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sh-bar b, .sh-control-label { color: #8a8f98; font-weight: 500 }
+  .sh-control { display: inline-flex; gap: 5px; align-items: center }
+  .sh-bar button {
+    border: 1px solid #3a3d42; background: none; color: inherit;
+    font: inherit; padding: 2px 9px; border-radius: 99px; cursor: pointer;
+  }
+  .sh-bar select {
+    width: 170px; border: 1px solid #3a3d42; background: #232428; color: inherit;
+    font: inherit; padding: 3px 28px 3px 9px; border-radius: 7px; cursor: pointer;
+    color-scheme: dark;
+  }
+  #sh-screen { width: 190px }
+  .sh-bar button.on { background: #d7d7d7; color: #191a1c; border-color: #d7d7d7 }
+  .sh-theme { display: inline-flex; border: 1px solid #3a3d42; border-radius: 99px; overflow: hidden }
+  .sh-theme button { border: 0; border-radius: 0; padding: 2px 10px }
+  .sh-spacer { flex: 1 }
+  .sh-stage { max-width: 960px; margin: 0 auto; padding: 12px 16px 0 }
+  [hidden] { display: none !important }
+
+  /* viewport presets */
+  .sh-vp-390 .sh-stage {
+    max-width: 390px; background: var(--background, #f6f6f6);
+    border: 10px solid #191a1c; border-radius: 28px;
+    padding: 16px 12px; height: min(844px, calc(100dvh - 52px));
+    overflow-y: auto; margin-top: 12px;
+  }
+  .sh-vp-768 .sh-stage {
+    max-width: 768px; border: 1px solid #c4c4c4; border-radius: 12px;
+    padding: 16px; margin-top: 12px;
+  }
+
+  /* placeholders */
+  .wf-pic  { border-radius: 4px; background:
+             repeating-linear-gradient(45deg, #e9e9e9, #e9e9e9 6px, #f2f2f2 6px, #f2f2f2 12px) }
+  .sh-theme-dark .wf-pic { background: repeating-linear-gradient(45deg,
+             color-mix(in srgb, var(--foreground) 16%, transparent) 0 6px,
+             color-mix(in srgb, var(--foreground) 8%, transparent) 6px 12px) }
+</style>
+
+<header class="sh-bar">
+  <b>proto</b>
+  <label class="sh-control"><span class="sh-control-label">screen</span><select id="sh-screen"></select></label>
+  <span class="sh-spacer"></span>
+  <label class="sh-control"><span class="sh-control-label">state</span><select id="sh-state"></select></label>
+  <button id="sh-vp">vp: full (m)</button>
+  <div class="sh-theme" id="sh-theme" role="group" aria-label="theme (t)" hidden>
+    <button data-theme="light">light</button><button data-theme="dark">dark</button>
+  </div>
+</header>
+
+<main class="sh-stage">
+  <section data-screen="convert" data-title="변환 (홈)" data-states="로그아웃 상태">
+    <div class="app"><div class="hdr" data-component="new:SiteHeader"></div>
+      <div class="main">
+        <h1>웹 페이지를 Markdown으로</h1>
+        <p class="lead">URL을 붙여넣으면 본문만 깔끔하게 뽑아 ChatGPT나 Claude로 바로 넘길 수 있습니다.</p>
+        <div class="row" data-component="Field">
+          <input class="input" data-component="Input" value="https://stephango.com/buy-wisely" aria-label="변환할 페이지 URL">
+          <button class="btn lg primary" data-component="Button">변환</button>
+        </div>
+        <div class="slot-result"></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen="saved" data-title="저장한 글" data-states="비어 있음,불러오는 중,불러오기 실패">
+    <div class="app"><div class="hdr" data-component="new:SiteHeader"></div>
+      <div class="main">
+        <h1>저장한 글<span class="count slot-count"></span></h1>
+        <p class="lead">변환해서 저장한 글을 최근에 저장한 순서로 보여 줍니다.</p>
+        <div data-when="Default"><div class="list slot-list" data-component="new:SavedList"></div></div>
+        <div data-when="비어 있음">
+          <div class="empty" data-component="Empty">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+            <b>아직 저장한 글이 없습니다</b>
+            <p>페이지를 변환한 뒤 결과 카드의 저장 버튼을 누르면 여기에 모입니다.</p>
+            <a class="btn outline sm" href="#convert" data-component="Button">페이지 변환하러 가기</a>
+          </div>
+        </div>
+        <div data-when="불러오는 중">
+          <div class="list" aria-busy="true">
+            <div class="item" style="display:block"><div class="sk" style="width:70%;height:16px"></div><div class="sk" style="width:40%"></div></div>
+            <div class="item" style="display:block"><div class="sk" style="width:85%;height:16px"></div><div class="sk" style="width:35%"></div></div>
+            <div class="item" style="display:block"><div class="sk" style="width:60%;height:16px"></div><div class="sk" style="width:45%"></div></div>
+          </div>
+        </div>
+        <div data-when="불러오기 실패">
+          <div class="alert err" data-component="Alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <b>저장한 글을 불러오지 못했습니다</b>
+            <div class="d">네트워크 연결을 확인한 뒤 다시 시도해 주세요.<br><button class="btn outline sm" onclick="prototypeShell.setState('Default')">다시 시도</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen="article" data-title="저장한 글 보기" data-states="찾을 수 없음">
+    <div class="app"><div class="hdr" data-component="new:SiteHeader"></div>
+      <div class="main">
+        <a class="crumb" href="#saved">← 저장한 글</a>
+        <div data-when="Default"><div class="slot-article"></div></div>
+        <div data-when="찾을 수 없음">
+          <div class="alert" data-component="Alert" style="margin-top:0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            <b>이 글을 찾을 수 없습니다</b>
+            <div class="d">저장을 취소했거나 다른 계정에서 저장한 글일 수 있습니다.<br><a class="btn outline sm" href="#saved">저장한 글 목록으로</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toasts" id="toasts" data-component="Sonner"></div>
+
+<script>
+  const stage = document.querySelector('.sh-stage');
+  const screens = [...stage.querySelectorAll('[data-screen]')];
+  const screenSelect = document.getElementById('sh-screen');
+  const stateSelect = document.getElementById('sh-state');
+  const vpBtn = document.getElementById('sh-vp');
+  const themeCtl = document.getElementById('sh-theme');
+  const themeBtns = [...themeCtl.querySelectorAll('button')];
+  let current = null;
+  let currentStates = [];
+
+  screens.forEach(s => {
+    const option = document.createElement('option');
+    option.textContent = s.dataset.title || s.dataset.screen;
+    option.value = s.dataset.screen;
+    screenSelect.append(option);
+  });
+  screenSelect.onchange = () => show(screenSelect.value);
+
+  function show(slug) {
+    current = screens.find(s => s.dataset.screen === slug) || screens[0];
+    screens.forEach(s => s.hidden = s !== current);
+    screenSelect.value = current.dataset.screen;
+    history.replaceState(null, '', '#' + current.dataset.screen);
+    buildStates();
+  }
+
+  function buildStates() {
+    const declared = (current.dataset.states || '').split(',').map(x => x.trim()).filter(Boolean);
+    currentStates = ['Default', ...declared.filter(name => name !== 'Default')];
+    stateSelect.innerHTML = '';
+    currentStates.forEach(name => {
+      const option = document.createElement('option');
+      option.textContent = name;
+      option.value = name;
+      stateSelect.append(option);
+    });
+    applyState('Default');
+  }
+
+  function applyState(name) {
+    const active = currentStates.includes(name) ? name : 'Default';
+    current.querySelectorAll('[data-when]').forEach(el => {
+      el.hidden = !el.dataset.when.split(',').map(x => x.trim()).includes(active);
+    });
+    stateSelect.value = active;
+  }
+  stateSelect.onchange = () => applyState(stateSelect.value);
+
+  window.prototypeShell = {
+    showScreen: show,
+    setState: applyState,
+    getScreen: () => current?.dataset.screen,
+    getState: () => stateSelect.value
+  };
+
+  const VPS = ['full', '390', '768'];
+  let vp = VPS.find(v => document.body.classList.contains('sh-vp-' + v)) || 'full';
+  function applyVp() {
+    VPS.forEach(v => document.body.classList.toggle('sh-vp-' + v, v === vp && v !== 'full'));
+    vpBtn.textContent = 'vp: ' + vp + ' (m)';
+    vpBtn.classList.toggle('on', vp !== 'full');
+  }
+  vpBtn.onclick = () => { vp = VPS[(VPS.indexOf(vp) + 1) % VPS.length]; applyVp(); };
+  applyVp();
+
+  const hasDark = [...document.styleSheets].some(sheet => {
+    try {
+      return [...sheet.cssRules].some(rule => (rule.selectorText || '')
+        .split(',').some(part => /\.sh-theme-dark$/.test(part.trim())));
+    } catch { return false }
+  });
+  let dark = false;
+  function applyTheme() {
+    document.documentElement.classList.toggle('sh-theme-dark', dark);
+    document.body.classList.toggle('sh-theme-dark', dark);
+    themeBtns.forEach(b => b.classList.toggle('on', (b.dataset.theme === 'dark') === dark));
+  }
+  themeCtl.hidden = !hasDark;
+  themeBtns.forEach(b => b.onclick = () => { dark = b.dataset.theme === 'dark'; applyTheme(); });
+  applyTheme();
+
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const i = screens.indexOf(current);
+    if (e.key === 'ArrowRight') show(screens[(i + 1) % screens.length].dataset.screen);
+    if (e.key === 'ArrowLeft') show(screens[(i - 1 + screens.length) % screens.length].dataset.screen);
+    if (e.key === 'm') vpBtn.click();
+    if (e.key === 't' && !themeCtl.hidden) { dark = !dark; applyTheme(); }
+  });
+
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+</script>
+<script>
+  const I = {
+    bm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+  };
+  const BODY = `<p>좋은 물건을 사는 일은 생각보다 드물다. 대부분의 소비는 필요보다 기분에 가깝고, 몇 달 뒤에는 서랍 안쪽으로 밀려난다.</p>
+    <h3>오래 쓸 물건을 고르는 기준</h3>
+    <p>나는 물건을 고를 때 세 가지를 본다. 수리할 수 있는가, 10년 뒤에도 부품을 구할 수 있는가, 그리고 쓰지 않을 때 눈에 거슬리지 않는가.</p>
+    <blockquote>싸게 사서 자주 바꾸는 것보다, 비싸게 사서 오래 쓰는 편이 결국 덜 쓴다.</blockquote>
+    <p>이 원칙이 늘 맞지는 않는다. 빨리 바뀌는 전자제품은 예외다. 그래도 가구, 신발, 주방 도구처럼 기술이 천천히 바뀌는 물건에는 거의 그대로 들어맞는다.</p>
+    <p>마지막으로, 살지 말지 고민되는 물건은 장바구니에 30일 동안 넣어 둔다. 한 달 뒤에도 생각나면 그때 산다.</p>`;
+  const seed = () => [
+    { id: 'a1', site: 'Steph Ango · stephango.com', title: 'Buy wisely', saved: '2026년 12월 16일', author: 'Steph Ango', pub: '2023년 3월 14일', words: '1,284단어' },
+    { id: 'a2', site: 'Wikipedia · en.wikipedia.org', title: 'Markdown — formatting syntax, history, and the many incompatible dialects that followed the original 2004 specification', saved: '2026년 12월 15일', author: 'Wikipedia', pub: null, words: '6,902단어' },
+    { id: 'a3', site: 'velog.io', title: 'Next.js 16 정적 내보내기에서 Supabase 인증을 브라우저에서만 처리하기', saved: '2026년 12월 12일', author: '김도윤', pub: '2026년 12월 9일', words: '2,031단어' },
+    { id: 'a4', site: 'The Verge · theverge.com', title: 'The best e-readers to buy right now', saved: '2026년 11월 28일', author: 'Sheena Vasani', pub: '2026년 11월 20일', words: '3,477단어' },
+    { id: 'a5', site: 'news.hada.io', title: '개발자가 매일 쓰는 터미널 도구 37가지', saved: '2026년 10월 3일', author: 'GeekNews', pub: null, words: '892단어' }
+  ];
+  let saved = seed().slice(1);
+  let homeSaved = false;  // the home screen's converted page (a1) starts unsaved
+  let currentId = 'a3';
+  let artSaved = true;
+  let prompt = null;
+  const loggedOut = () => prototypeShell.getScreen() === 'convert' && prototypeShell.getState() === '로그아웃 상태';
+
+  function toast(title, desc, action) {
+    const box = document.getElementById('toasts');
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = `<div class="tx">${title}${desc ? `<small>${desc}</small>` : ''}</div>`;
+    if (action) {
+      const b = document.createElement('button');
+      b.className = 'btn outline sm'; b.textContent = action.label;
+      b.onclick = () => { t.remove(); action.run(); };
+      t.append(b);
+    }
+    box.innerHTML = ''; box.append(t);
+    setTimeout(() => t.remove(), 5000);
+  }
+
+  function header(active) {
+    const out = loggedOut();
+    return `<a class="brand" href="#convert"><i>M↓</i><span>URL to Markdown</span></a>
+      <nav class="nav">${out
+        ? `<button class="btn ghost">로그인</button>`
+        : `<a class="btn ghost ${active ? 'on' : ''}" href="#saved" aria-label="저장한 글">${I.bm}<span class="lbl">저장한 글</span></a>
+           <button class="btn ghost">설정</button><button class="btn ghost">로그아웃</button>`}
+        <button class="btn ghost icon" aria-label="테마 전환">${I.moon}</button></nav>`;
+  }
+
+  function card(a, isSaved, savedLine) {
+    return `<div class="card" data-component="Card">
+      <div class="card-h"><div class="top"><div style="min-width:0">
+        <div class="site"><span class="fav">${a.site.charAt(0).toUpperCase()}</span>${a.site}</div>
+        <h2>${a.title}</h2></div>
+        <div class="acts">
+          <button class="btn sm ${isSaved ? 'saved' : 'outline'}" data-act="save" data-component="Button" aria-pressed="${isSaved}" aria-label="${isSaved ? '저장됨, 누르면 저장 취소' : '저장'}">${I.bm}<span class="lbl">${isSaved ? '저장됨' : '저장'}</span></button>
+          <button class="btn sm outline" data-act="copy" aria-label="복사하기">${I.copy}<span class="lbl">복사</span></button>
+          <button class="btn sm outline" data-act="dl" aria-label=".md 다운로드">${I.dl}<span class="lbl">.md</span></button>
+        </div></div>
+        <div class="meta">${[a.author, a.pub, a.words].filter(Boolean).map(x => `<span>${x}</span>`).join('<span>·</span>')}<span>·</span><a href="#" onclick="return false">원문 보기 ↗</a>${savedLine ? `<span>·</span><span>${savedLine}</span>` : ''}</div>
+      </div>
+      <div class="body" data-component="new:MarkdownView">${BODY}</div>
+      <div class="bar" data-component="new:LlmHandoffBar">
+        <div class="chips" role="group">${['요약해줘', '한국어로 번역해줘', '쉽게 설명해줘', '직접 입력'].map(c => `<button class="chip ${prompt === c ? 'on' : ''}" data-chip="${c}">${c}</button>`).join('')}</div>
+        ${prompt === '직접 입력' ? '<input class="input" placeholder="예: 이 글에서 실무에 쓸 만한 팁만 5개 뽑아줘">' : ''}
+        <div class="go"><button class="btn sm primary" data-act="llm">ChatGPT로 열기 ↗</button><button class="btn sm primary" data-act="llm">Claude로 열기 ↗</button><span class="hint">클립보드에 복사한 뒤 새 채팅을 엽니다</span></div>
+      </div></div>`;
+  }
+
+  function wire(root, onSave) {
+    root.querySelectorAll('[data-act="save"]').forEach(b => b.onclick = onSave);
+    root.querySelectorAll('[data-act="copy"]').forEach(b => b.onclick = () => toast('Markdown을 복사했습니다', '프롬프트 없이 본문 전체가 복사되었습니다.'));
+    root.querySelectorAll('[data-act="dl"]').forEach(b => b.onclick = () => toast('buy-wisely.md를 저장했습니다'));
+    root.querySelectorAll('[data-act="llm"]').forEach(b => b.onclick = () => toast(`${b.textContent.split('로')[0]}를 새 탭에서 열었습니다`, '본문을 클립보드에 복사했습니다. 입력창에 붙여넣으세요.'));
+    root.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { prompt = prompt === b.dataset.chip ? null : b.dataset.chip; render(); });
+  }
+
+  function render() {
+    const scr = prototypeShell.getScreen();
+    const sec = document.querySelector(`[data-screen="${scr}"]`);
+    sec.querySelector('.hdr').innerHTML = header(scr !== 'convert');
+
+    if (scr === 'convert') {
+      const slot = sec.querySelector('.slot-result');
+      const a = saved.find(x => x.id === 'a1') || seed()[0];
+      slot.innerHTML = card(a, !loggedOut() && homeSaved);
+      wire(slot, () => {
+        if (loggedOut()) return toast('로그인하면 글을 저장할 수 있습니다', '저장한 글은 어느 기기에서나 다시 볼 수 있습니다.', { label: '로그인', run: () => {} });
+        homeSaved = !homeSaved;
+        if (homeSaved) { if (!saved.some(x => x.id === 'a1')) saved.unshift(seed()[0]); toast('저장한 글에 추가했습니다', null, { label: '목록 보기', run: () => prototypeShell.showScreen('saved') }); }
+        else { const prev = saved; saved = saved.filter(x => x.id !== 'a1'); toast('저장을 취소했습니다', null, { label: '실행 취소', run: () => { saved = prev; homeSaved = true; render(); } }); }
+        render();
+      });
+    }
+
+    if (scr === 'saved') {
+      sec.querySelector('.slot-count').textContent = prototypeShell.getState() === 'Default' ? saved.length : '';
+      const list = sec.querySelector('.slot-list');
+      list.innerHTML = saved.map(a => `<div class="item">
+          <a class="t" href="#article" data-open="${a.id}"><div class="title">${a.title}</div>
+            <div class="sub"><span class="fav">${a.site.charAt(0).toUpperCase()}</span><span>${a.site}</span><span>·</span><span>${a.saved} 저장</span></div></a>
+          <button class="btn ghost icon del" data-del="${a.id}" aria-label="${a.title} 저장 취소" title="저장 취소">${I.trash}</button>
+        </div>`).join('');
+      list.querySelectorAll('[data-open]').forEach(l => l.onclick = () => { currentId = l.dataset.open; artSaved = true; });
+      list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+        const prev = saved;
+        const gone = saved.find(x => x.id === b.dataset.del);
+        saved = saved.filter(x => x !== gone);
+        if (gone.id === 'a1') homeSaved = false;
+        if (!saved.length) prototypeShell.setState('비어 있음');
+        toast('저장을 취소했습니다', gone.title.length > 40 ? gone.title.slice(0, 40) + '…' : gone.title, { label: '실행 취소', run: () => { saved = prev; if (gone.id === 'a1') homeSaved = true; prototypeShell.setState('Default'); render(); } });
+        render();
+      });
+    }
+
+    if (scr === 'article') {
+      const slot = sec.querySelector('.slot-article');
+      const a = seed().find(x => x.id === currentId);
+      slot.innerHTML = card(a, artSaved, `${a.saved} 저장`);
+      wire(slot, () => {
+        artSaved = !artSaved;
+        if (artSaved) { if (!saved.some(x => x.id === a.id)) saved.unshift(a); if (a.id === 'a1') homeSaved = true; toast('저장한 글에 추가했습니다'); }
+        else { const prev = saved; saved = saved.filter(x => x.id !== a.id); if (a.id === 'a1') homeSaved = false;
+          toast('저장을 취소했습니다', '저장한 글 목록에서 빠졌습니다.', { label: '실행 취소', run: () => { saved = prev; artSaved = true; if (a.id === 'a1') homeSaved = true; render(); } }); }
+        render();
+      });
+    }
+  }
+
+  const origSet = prototypeShell.setState;
+  prototypeShell.setState = n => { origSet(n); render(); };
+  document.getElementById('sh-state').addEventListener('change', render);
+  document.getElementById('sh-screen').addEventListener('change', render);
+  addEventListener('hashchange', () => { if (prototypeShell.getScreen() === 'saved' && !saved.length) origSet('비어 있음'); render(); });
+  const origShow = prototypeShell.showScreen;
+  prototypeShell.showScreen = s => { origShow(s); render(); };
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') render(); });
+  render();
+</script>
