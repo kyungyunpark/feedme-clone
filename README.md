@@ -24,13 +24,21 @@ bun dev
 | 명령어 | 설명 |
 |---|---|
 | `bun dev` | 개발 서버 실행 |
-| `bun run build` | 프로덕션 빌드 |
-| `bun start` | 프로덕션 서버 실행 |
+| `bun run build` | 정적 사이트 빌드 (`out/`에 HTML/CSS/JS 생성) |
 | `bun run lint` | ESLint 실행 |
 | `bun run typecheck` | `tsc --noEmit` 타입 검사 |
 | `bun run test` | Vitest 단위/컴포넌트 테스트 1회 실행 |
 | `bun run test:watch` | Vitest watch 모드 |
 | `bun run test:e2e` | Playwright E2E 테스트 실행 |
+
+## 배포 (정적 사이트)
+
+`next.config.ts`에 `output: "export"`를 설정해 두었습니다. `bun run build`를 실행하면 `out/` 폴더에 정적 파일만 생기고, 이 폴더를 GitHub Pages, Netlify, Cloudflare Pages 같은 정적 호스팅에 그대로 올리면 됩니다. 배포 환경에 Node 서버가 필요 없습니다.
+
+- 서버가 있어야 하는 기능(Server Actions, `cookies()`, 요청을 읽는 Route Handler, `generateStaticParams()` 없는 동적 라우트, rewrites/redirects/headers, ISR 등)은 쓸 수 없습니다. 전체 목록은 `node_modules/next/dist/docs/01-app/02-guides/static-exports.md`에 있습니다.
+- `next/image`의 기본 이미지 최적화는 서버가 필요해서 `images.unoptimized: true`로 꺼 두었습니다.
+- `bun start`(`next start`)는 정적 내보내기에서 쓰지 않습니다.
+- `https://<사용자>.github.io/<저장소>/`처럼 하위 경로에 배포한다면 `next.config.ts`에 `basePath`를 추가해야 합니다.
 
 ## 테스트
 
