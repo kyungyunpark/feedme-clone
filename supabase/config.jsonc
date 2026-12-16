@@ -1,0 +1,13 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // 호스티드 프로젝트에 푸시할 항목만 선언합니다. 선언하지 않은 설정은 원격 값을 그대로 둡니다.
+  // 로컬 스택(Docker)은 쓰지 않습니다.
+  "project_id": "feedme-clone",
+
+  "auth": {
+    "email": {
+      // 강의 기간에는 기본 메일 서비스의 발송 제한을 피하려고 이메일 확인을 끕니다.
+      "enable_confirmations": false
+    }
+  }
+}
