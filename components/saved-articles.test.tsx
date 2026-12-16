@@ -394,3 +394,31 @@ describe("저장한 글 보기", () => {
     );
   });
 });
+
+describe("리뷰에서 나온 재현", () => {
+  test("토큰 갱신으로 같은 사용자의 user 객체가 바뀌어도 읽던 글을 다시 불러오지 않는다", async () => {
+    db.rows = [OLD];
+    nav.search = `id=${OLD.id}`;
+    const { rerender } = render(<SavedArticleView />);
+    await screen.findByRole("heading", { level: 2, name: OLD.title! });
+    const { getSavedArticle } = await import("@/lib/saved-articles");
+    const calls = vi.mocked(getSavedArticle).mock.calls.length;
+
+    auth.user = { id: "user-1" };
+    rerender(<SavedArticleView />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(vi.mocked(getSavedArticle).mock.calls.length).toBe(calls);
+  });
+
+  test("결과 카드를 띄운 채 로그아웃하면 저장됨 대신 저장으로 보인다", async () => {
+    db.rows = [article({ url: "https://stephango.com/buy-wisely", title: "Buy wisely" })];
+    const user = userEvent.setup();
+    const { rerender } = render(<UrlToMarkdown />);
+    await convertSample(user);
+    await screen.findByRole("button", { name: "저장됨" });
+
+    auth.user = null;
+    rerender(<UrlToMarkdown />);
+    expect(screen.getByRole("button", { name: "저장" })).toHaveAttribute("aria-pressed", "false");
+  });
+});

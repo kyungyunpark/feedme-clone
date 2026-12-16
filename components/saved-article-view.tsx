@@ -26,6 +26,8 @@ type State =
 export function SavedArticleView() {
   const id = useSearchParams().get("id") ?? "";
   const { user, ready } = useAuth();
+  // 토큰이 갱신될 때마다 user 객체가 새로 오므로 id로만 다시 불러올지 판단합니다.
+  const userId = user?.id;
   const router = useRouter();
   const actions = useArticleActions();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -47,10 +49,10 @@ export function SavedArticleView() {
   }, [id]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 로그인 상태가 정해지면 글을 불러온다.
     void load();
-  }, [user, load]);
+  }, [userId, load]);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pt-7 pb-12 sm:px-6">

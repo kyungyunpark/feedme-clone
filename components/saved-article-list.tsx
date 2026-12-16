@@ -43,6 +43,8 @@ export function articleTitle(item: Pick<SavedArticleSummary, "title" | "domain" 
 // 정적 내보내기라 서버에서 막을 수 없습니다. 접근 제어는 RLS가 맡고, 이 화면은 로그인하지 않았다면 로그인으로 보냅니다.
 export function SavedArticleList() {
   const { user, ready } = useAuth();
+  // 토큰이 갱신될 때마다 user 객체가 새로 오므로 id로만 다시 불러올지 판단합니다.
+  const userId = user?.id;
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
 
@@ -60,10 +62,10 @@ export function SavedArticleList() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 로그인 상태가 정해지면 목록을 불러온다.
     void load();
-  }, [user, load]);
+  }, [userId, load]);
 
   async function remove(item: SavedArticleSummary) {
     try {

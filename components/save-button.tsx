@@ -31,6 +31,7 @@ export function SaveButton({
   initialSaved?: SavedArticleSummary;
 }) {
   const { user, ready } = useAuth();
+  const userId = user?.id;
   const router = useRouter();
   const [saved, setSaved] = useState<SavedArticleSummary | null>(initialSaved ?? null);
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,7 @@ export function SaveButton({
   const [removed, setRemoved] = useState<SavedArticle | null>(null);
 
   useEffect(() => {
-    if (initialSaved || !user) return;
+    if (initialSaved || !userId) return;
     let cancelled = false;
     findSavedArticleByUrl(url)
       .then((found) => {
@@ -49,7 +50,7 @@ export function SaveButton({
     return () => {
       cancelled = true;
     };
-  }, [initialSaved, user, url]);
+  }, [initialSaved, userId, url]);
 
   async function run(task: () => Promise<void>, failure: string) {
     setBusy(true);
@@ -61,6 +62,9 @@ export function SaveButton({
       setBusy(false);
     }
   }
+
+  // 로그아웃하면 이전 계정의 저장 상태를 보여 주지 않습니다.
+  const isSaved = Boolean(user && saved);
 
   function onClick() {
     if (!user) {
@@ -104,17 +108,17 @@ export function SaveButton({
     }, "저장하지 못했습니다");
   }
 
-  const label = saved ? "저장됨" : "저장";
+  const label = isSaved ? "저장됨" : "저장";
   return (
     <Button
-      variant={saved ? "secondary" : "outline"}
+      variant={isSaved ? "secondary" : "outline"}
       size="sm"
       aria-label={label}
-      aria-pressed={Boolean(saved)}
+      aria-pressed={isSaved}
       disabled={!ready || busy}
       onClick={onClick}
     >
-      <BookmarkIcon className={saved ? "fill-current" : undefined} />
+      <BookmarkIcon className={isSaved ? "fill-current" : undefined} />
       <span className="max-sm:hidden">{label}</span>
     </Button>
   );
