@@ -9,6 +9,10 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("next-themes", () => ({
   useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }),
 }));
+// 결과 카드의 저장 버튼이 라우터를 쓴다. 이 파일의 테스트는 이동을 검증하지 않는다.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 const SAMPLE = `---
 title: "Buy wisely"
