@@ -13,7 +13,6 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { MarkdownView } from "@/components/markdown-view";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -173,17 +172,7 @@ export function UrlToMarkdown() {
   const loading = view.status === "loading";
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pt-2 pb-12 sm:px-6">
-      <header className="flex items-center justify-between py-2 pb-7">
-        <div className="flex items-center gap-2 text-[15px] font-semibold">
-          <span className="grid size-6.5 place-items-center rounded-md bg-primary font-mono text-xs text-primary-foreground">
-            M↓
-          </span>
-          URL to Markdown
-        </div>
-        <ThemeToggle />
-      </header>
-
+    <div className="mx-auto w-full max-w-3xl px-4 pt-7 pb-12 sm:px-6">
       <section className="mb-5">
         <h1 className="font-heading text-[22px] leading-tight font-semibold tracking-tight sm:text-[26px]">
           웹 페이지를 Markdown으로
