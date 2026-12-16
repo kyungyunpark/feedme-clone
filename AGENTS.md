@@ -25,3 +25,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 실행 중인 앱의 런타임 검증은 `next-dev-loop` 스킬(`/_next/mcp` + `agent-browser`)로 한다. 브라우저 확인을 요구하는 다른 스킬(`implement`, `build-prototype` 등)도 같은 도구를 쓴다.
 - `agent-browser`를 세션에서 처음 쓰기 전에 `agent-browser skills get core`를 실행해 설치된 버전의 사용법을 읽고 따른다.
 - Playwright(`e2e/*.spec.ts`, `bun run test:e2e`)는 반복 실행할 E2E 테스트 코드 전용이다. 런타임 검증을 Playwright 스크립트로 대신하지 않는다.
+
+# defuddle
+
+<!-- stack-context:defuddle start -->
+- 외부 페이지 본문 추출은 defuddle 호스팅 API(`https://defuddle.md/<URL>`)를 씁니다. 결정은 `docs/decisions/page-fetching.md`에 있습니다.
+- 이 API나 defuddle 라이브러리를 다루는 작업을 시작할 때 공식 문서 https://defuddle.md/docs 를 먼저 읽고, 응답 형식(frontmatter 필드, `/html/` 경로, 인증, 한도)을 실제 응답과 대조합니다. 문서와 응답이 다르면 실제 응답을 따르고 그 차이를 보고합니다.
+<!-- stack-context:defuddle end -->
