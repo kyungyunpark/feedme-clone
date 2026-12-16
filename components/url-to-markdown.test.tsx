@@ -218,7 +218,7 @@ describe("내보내기", () => {
     await user.click(screen.getByRole("button", { name: ".md 다운로드" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledWith("buy-wisely.md을 저장했습니다");
+    expect(toast.success).toHaveBeenCalledWith("buy-wisely.md를 저장했습니다");
     click.mockRestore();
   });
 

@@ -156,7 +156,7 @@ export function UrlToMarkdown() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    toast.success(`${filename}을 저장했습니다`);
+    toast.success(`${filename}를 저장했습니다`);
   }
 
   async function openInLlm(name: LlmName, markdown: string) {
@@ -354,7 +354,7 @@ function ResultCard({
 
   return (
     // overflow-hidden이면 안쪽 sticky 바가 카드 밖 스크롤을 따라가지 못해 clip을 쓴다.
-    <Card className="mt-7 gap-0 overflow-clip py-0" data-testid="result-card">
+    <Card className="mt-7 gap-0 overflow-clip py-0">
       <header className="border-b px-4 pt-5 pb-4 sm:px-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
